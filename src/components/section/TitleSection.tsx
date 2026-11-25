@@ -22,8 +22,9 @@ export interface TitleSectionProps {
 const TitleSection: React.FC<TitleSectionProps> = ({ title, subtitle, tabOptions, defaultTab, activeTab, onTabChange, className }) => (
   <div className={className}>
     <section>
-      <h1 className='text-(--yellow)'>{title}</h1>
-      <p className='text-(--yellow)'>{subtitle}</p>
+      {/* fs-h1 / fs-14 are globals.css's h1 / p sizes — fs on every text, nothing moves. */}
+      <h1 className='fs-h1 text-(--yellow)'>{title}</h1>
+      <p className='fs-14 text-(--yellow)'>{subtitle}</p>
     </section>
     {!!tabOptions?.length && (
       <section className='mt-5'>

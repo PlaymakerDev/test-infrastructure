@@ -20,6 +20,9 @@ export interface BarConfig {
 export interface BarChartColoredValue {
   value: number
   color?: string
+  /** Text printed above this one bar (e.g. pointing out the peak hour:
+   *  "58 ครั้ง"), in the bar's color. */
+  label?: string
 }
 
 export interface BarChartDataPoint {
@@ -27,7 +30,10 @@ export interface BarChartDataPoint {
   label: string
   /** ข้อความหัว tooltip (option) — ใส่ field `tooltipLabel` ในจุดข้อมูลเพื่อ
    *  แทน label เช่นเวลาที่ซ้ำกันข้ามวันให้ระบุวันที่เต็มได้
-   *  ("29 มิ.ย. 2569 19:00"). อ่านผ่าน index signature; default = label. */
+   *  ("29 มิ.ย. 2569 19:00"). อ่านผ่าน index signature; default = label.
+   *
+   *  ค่า `'-'` ของแท่ง = ยังไม่มีข้อมูล (ไม่วาดแท่ง และไม่ขึ้นใน tooltip) เช่น
+   *  ชั่วโมงที่ยังมาไม่ถึงของวันนี้ */
   [key: string]: string | number | BarChartColoredValue
 }
 
@@ -94,6 +100,9 @@ export interface BarChartProps {
   xAxisLabelWidth?: number
   /** จำกัดความกว้าง label แกน X (px) แล้วตัดด้วย … (ข้อความเต็มโชว์ใน tooltip) — default ไม่จำกัด */
   xAxisLabelMaxWidth?: number
+  /** ระยะห่างของ label แกน X (vertical layout) — `0` = โชว์ทุก label (ไม่ซ่อนตัวที่ชน)
+   *  ใช้กับหมวดหมู่จำนวนน้อยที่ต้องเห็นครบทุกชื่อ; ไม่ส่ง = ECharts เลือกเอง (เดิม) */
+  xAxisLabelInterval?: number
 
   // ── Theme overrides (optional — defaults preserve original look) ──────────
   /** สี title + icon accent (default `#FCD116`) */
@@ -112,6 +121,9 @@ export interface BarChartProps {
   /** Optional content rendered inside the card, below the chart. Useful for
    *  putting an average/summary footer inside the same border as the chart. */
   footer?: React.ReactNode
+  /** Optional content under the title (before `stats`) — e.g. a row of
+   *  summary chips. */
+  headerExtra?: React.ReactNode
   /** When `true`, all bar series share the same stack group — each X column
    *  becomes a single stacked bar instead of N side-by-side bars. */
   stacked?: boolean
@@ -173,6 +185,7 @@ const BarChart: React.FC<BarChartProps> = ({
   xAxisLabelFontFamily,
   xAxisLabelWidth,
   xAxisLabelMaxWidth,
+  xAxisLabelInterval,
   accentColor = '#FCD116',
   cardBackground = '#00000080',
   cardBorderColor = '#1f2d3d',
@@ -180,6 +193,7 @@ const BarChart: React.FC<BarChartProps> = ({
   iconCircle = true,
   barFill = 'solid',
   footer,
+  headerExtra,
   stacked = false,
   tooltipShowPercent = false,
   tooltipUnit,
@@ -286,8 +300,8 @@ const BarChart: React.FC<BarChartProps> = ({
             // Force every label only when rotated (rotation is how we fit many
             // labels); otherwise let ECharts auto-thin so dense time labels don't
             // overlap into an unreadable blur. `hideOverlap` is the safety net.
-            interval: xAxisLabelRotate ? 0 : 'auto',
-            hideOverlap: true,
+            interval: xAxisLabelInterval ?? (xAxisLabelRotate ? 0 : 'auto'),
+            hideOverlap: xAxisLabelInterval === undefined,
             ...(xAxisLabelRotate ? { rotate: xAxisLabelRotate } : {}),
           },
           splitLine: { show: false },
@@ -340,6 +354,8 @@ const BarChart: React.FC<BarChartProps> = ({
             .map((p) => {
               const cfg = bars[p.seriesIndex]
               const value = Number(p.value)
+              // '-' = no data yet for this column (see `BarChartDataPoint`).
+              if (!Number.isFinite(value)) return ''
               // Per-row color override (see `BarChartColoredValue`) wins over
               // the series' own color — everything else about the row
               // (label, unit, %) stays series-driven as before.
@@ -359,7 +375,7 @@ const BarChart: React.FC<BarChartProps> = ({
               </div>`
             })
             .join('')
-          return header + rows
+          return rows ? header + rows : ''
         },
       },
       series: bars.map((bar, idx) => ({
@@ -374,7 +390,21 @@ const BarChart: React.FC<BarChartProps> = ({
           // Per-row color override — see `BarChartColoredValue`. Plain
           // numbers (every existing consumer) pass through unchanged.
           if (raw && typeof raw === 'object') {
-            return { value: raw.value, itemStyle: { color: raw.color ?? bar.color } }
+            return {
+              value: raw.value,
+              itemStyle: { color: raw.color ?? bar.color },
+              ...(raw.label
+                ? {
+                  label: {
+                    show: true,
+                    position: isHorizontal ? 'right' : 'top',
+                    formatter: raw.label,
+                    color: raw.color ?? bar.color,
+                    fontSize: xAxisLabelFontSize,
+                  },
+                }
+                : {}),
+            }
           }
           return raw ?? 0
         }),
@@ -415,7 +445,7 @@ const BarChart: React.FC<BarChartProps> = ({
           : {}),
       })),
     }
-  }, [data, bars, yAxisTicks, yAxisDomain, barFill, stacked, tooltipShowPercent, tooltipUnit, xAxisLabelRotate, xAxisLabelFontSize, xAxisLabelLineHeight, xAxisLabelColor, xAxisLabelFontFamily, xAxisLabelWidth, xAxisLabelMaxWidth, dataZoom, xAxisContainLabel, layout, categoryAxisWidth])
+  }, [data, bars, yAxisTicks, yAxisDomain, barFill, stacked, tooltipShowPercent, tooltipUnit, xAxisLabelRotate, xAxisLabelFontSize, xAxisLabelLineHeight, xAxisLabelColor, xAxisLabelFontFamily, xAxisLabelWidth, xAxisLabelMaxWidth, dataZoom, xAxisContainLabel, layout, categoryAxisWidth, xAxisLabelInterval])
 
   return (
     <div
@@ -488,6 +518,8 @@ const BarChart: React.FC<BarChartProps> = ({
         )}
       </div>
 
+      {headerExtra && <div className='relative mb-4'>{headerExtra}</div>}
+
       {/* Stats summary — same layout as LineChart for visual consistency */}
       {stats && stats.length > 0 && (
         <div className='relative flex gap-8 mb-4 flex-wrap'>
@@ -498,7 +530,9 @@ const BarChart: React.FC<BarChartProps> = ({
                 style={{ background: stat.color }}
               />
               <div>
-                <p className='text-2xl font-bold text-white leading-tight'>
+                {/* fs-22 = 24px on a desktop — text-2xl on a <p> lost to the site's unlayered
+                    `p { font-size }` and showed 16px (2026-11-19). */}
+                <p className='fs-22 font-bold text-white leading-tight'>
                   {typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}
                 </p>
                 <p className='fs-12 mt-0.5' style={{ color: stat.color }}>{stat.label}</p>

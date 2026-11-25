@@ -709,7 +709,9 @@ const LineChart: React.FC<LineChartProps> = ({
                 style={{ background: stat.color }}
               />
               <div>
-                <p className='text-2xl font-bold text-white leading-tight'>
+                {/* fs-22 = 24px on a desktop — text-2xl on a <p> lost to the site's unlayered
+                    `p { font-size }` and showed 16px (2026-11-19). */}
+                <p className='fs-22 font-bold text-white leading-tight'>
                   {typeof stat.value === 'number' ? stat.value.toLocaleString() : stat.value}
                 </p>
                 <p className='fs-12 mt-0.5' style={{ color: stat.color }}>{stat.label}</p>

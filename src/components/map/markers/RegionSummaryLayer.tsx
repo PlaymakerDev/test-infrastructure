@@ -1,5 +1,6 @@
 "use client"
 import React, { createElement, useMemo } from 'react'
+import type { IconType } from 'react-icons'
 import { SYSTEMS, type SystemType } from '@/features/admin/dashboard/data/systems'
 import { BUREAU_BY_STCH } from '@/features/admin/dashboard/data/bureaus'
 import { SYSTEM_ICONS } from '../hooks/useDeviceIcon'
@@ -81,19 +82,34 @@ export interface RegionSummaryPoint {
   lat: number
   /** Owning ขทช. id. Optional — omit when the caller's payload doesn't carry it. */
   deptId?: number
+  /** Owning สทช. Optional — without it the point's สทช. comes from the bureau
+   *  polygon it sits in (as before); with it the bubbles group even when those
+   *  polygons fail to load. */
+  stch?: number
 }
 
-interface Props {
-  /** Menu system — picks data slice, bubble color, and glyph. */
-  type: SystemType
-  /** Caller-supplied points — replace the type's default /position source so
-   *  the bubbles count exactly what the caller's own pin layer plots. Required
-   *  for LPR (no /position solution type). `[]` (still loading) renders nothing
-   *  rather than falling back to /position. When NO point carries a `deptId`
-   *  the ขทช. tier is skipped — สทช. bubbles stay up to the pin zoom instead of
-   *  lumping everything under "ส่วนกลาง". */
-  points?: RegionSummaryPoint[]
-}
+/** Caller-supplied points — replace the type's default /position source so
+ *  the bubbles count exactly what the caller's own pin layer plots. Required
+ *  for LPR (no /position solution type). `[]` (still loading) renders nothing
+ *  rather than falling back to /position. When NO point carries a `deptId`
+ *  the ขทช. tier is skipped — สทช. bubbles stay up to the pin zoom instead of
+ *  lumping everything under "ส่วนกลาง". */
+type Props =
+  | {
+      /** Menu system — picks data slice, bubble color, and glyph. */
+      type: SystemType
+      points?: RegionSummaryPoint[]
+      color?: undefined
+      icon?: undefined
+    }
+  | {
+      /** A menu not (yet) in the dashboard's SYSTEMS — ICWS: its own points,
+       *  bubble color and glyph. */
+      type?: undefined
+      points: RegionSummaryPoint[]
+      color: string
+      icon: IconType
+    }
 
 /**
  * Two-tier org-aggregation bubbles for the menu overall maps: one bubble per
@@ -106,7 +122,8 @@ interface Props {
  * scope=all vs own is handled by the shared hooks. Must render inside a
  * `BaseMap`.
  */
-const RegionSummaryLayer: React.FC<Props> = ({ type, points: pointsProp }) => {
+const RegionSummaryLayer: React.FC<Props> = (props) => {
+  const { type, points: pointsProp } = props
   const { map } = useMap()
   const deptId = useDeptId()
   // Cache-shared with the dashboard; disabled when the caller supplies points.
@@ -121,9 +138,9 @@ const RegionSummaryLayer: React.FC<Props> = ({ type, points: pointsProp }) => {
   }, [departments])
 
   const { stchSummaries, deptSummaries } = useMemo(() => {
-    const typeId = SOLUTION_TYPE_ID[type]
+    const typeId = type ? SOLUTION_TYPE_ID[type] : undefined
     const points: { lng: number; lat: number; stch: number; deptId: number }[] = pointsProp
-      ? pointsProp.map((p) => ({ lng: p.lng, lat: p.lat, stch: 0, deptId: p.deptId ?? 0 }))
+      ? pointsProp.map((p) => ({ lng: p.lng, lat: p.lat, stch: p.stch ?? 0, deptId: p.deptId ?? 0 }))
       : (position?.locations ?? [])
         .filter((l) => l.solution.solution_type_id === typeId)
         .filter((l) => Array.isArray(l.geometry_point) && l.geometry_point.length === 2)
@@ -191,8 +208,8 @@ const RegionSummaryLayer: React.FC<Props> = ({ type, points: pointsProp }) => {
   const shownStch = useChunkedReveal(showStch ? stchEntries : EMPTY_STCH)
   const shownDept = useChunkedReveal(showDept ? deptEntries : EMPTY_DEPT)
 
-  const color = SYSTEMS[type].color
-  const Icon = SYSTEM_ICONS[type]
+  const color = props.type ? SYSTEMS[props.type].color : props.color
+  const Icon = props.type ? SYSTEM_ICONS[props.type] : props.icon
 
   const bubble = (count: number, label: string, size: number) => (
     <div className='map-marker-in' style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>

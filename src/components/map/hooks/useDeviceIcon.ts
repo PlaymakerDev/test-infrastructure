@@ -50,34 +50,50 @@ function iconToImage(IconComp: IconType, size = 64): Promise<HTMLImageElement> {
 }
 
 /**
+ * Registers `icon` on the current map (once) under `name` and returns that
+ * name — or `undefined` until it's ready. Feed the result to `MarkerLayer`'s
+ * `iconImage` so the symbol layer draws the glyph. Must be called inside a
+ * `BaseMap` (MapContext). For a menu not (yet) in the dashboard's SYSTEMS —
+ * ICWS — with a glyph of its own.
+ */
+export function useMapIcon(name: string, icon: IconType): string | undefined {
+  const { map, isLoaded } = useMap()
+  // The name that is registered — a new `name` isn't ready until it is.
+  const [readyName, setReadyName] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!map || !isLoaded) return
+    let cancelled = false
+    const done = () => {
+      if (!cancelled) setReadyName(name)
+    }
+    if (map.hasImage(name)) {
+      // Registered already (another layer with this glyph, or a remount):
+      // ready a microtask later — a setState in the effect body cascades.
+      void Promise.resolve().then(done)
+    } else {
+      iconToImage(icon, 64)
+        .then((img) => {
+          if (cancelled) return
+          if (!map.hasImage(name)) map.addImage(name, img, { pixelRatio: 2 })
+          done()
+        })
+        .catch(() => {})
+    }
+    return () => {
+      cancelled = true
+    }
+  }, [map, isLoaded, name, icon])
+
+  return readyName === name ? name : undefined
+}
+
+/**
  * Registers the given device type's icon on the current map (once) and returns
  * the registered image name — or `undefined` until it's ready. Feed the result
  * to `MarkerLayer`'s `iconImage` so the symbol layer draws the menu glyph.
  * Must be called inside a `BaseMap` (MapContext).
  */
 export function useDeviceIcon(type: SystemType): string | undefined {
-  const { map, isLoaded } = useMap()
-  const [ready, setReady] = useState(false)
-  const name = `device-icon-${type}`
-
-  useEffect(() => {
-    if (!map || !isLoaded) return
-    if (map.hasImage(name)) {
-      setReady(true)
-      return
-    }
-    let cancelled = false
-    iconToImage(SYSTEM_ICONS[type], 64)
-      .then((img) => {
-        if (cancelled) return
-        if (!map.hasImage(name)) map.addImage(name, img, { pixelRatio: 2 })
-        setReady(true)
-      })
-      .catch(() => {})
-    return () => {
-      cancelled = true
-    }
-  }, [map, isLoaded, name, type])
-
-  return ready ? name : undefined
+  return useMapIcon(`device-icon-${type}`, SYSTEM_ICONS[type])
 }

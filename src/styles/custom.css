@@ -24,15 +24,20 @@
 }
 
 /* FONT */
-/* The heading sizes of globals.css (h1 / h2: 32 / 28px on desktop, 22 / 18px
-   on a phone) as fs classes, for headings on pages that size every text with
-   fs — same clamp() as those rules, so swapping one in changes nothing. */
+/* The heading sizes of globals.css (h1 / h2 / h3: 32 / 28 / 18.7px on desktop,
+   22 / 18 / 16px on a phone) as fs classes, for headings on pages that size
+   every text with fs — same clamp() as those rules, so swapping one in changes
+   nothing. */
 .fs-h1 {
   font-size: clamp(1.375rem, 3.73vw, 2rem);
 }
 
 .fs-h2 {
   font-size: clamp(1.125rem, 3.73vw, 1.75rem);
+}
+
+.fs-h3 {
+  font-size: clamp(1rem, 3.73vw, 1.17rem);
 }
 
 .fs-36 {
@@ -79,6 +84,12 @@
 
 .fs-12 {
   font-size: 0.875rem;
+}
+
+/* Below that minimum on purpose: a legend the Figma sets at 10px (ICWS's radar
+   legend, user 2026-11-19) — not for running text. */
+.fs-10 {
+  font-size: 0.625rem;
 }
 
 /* ─── Find-on-page (Ctrl+F clone) ────────────────────────────────────────

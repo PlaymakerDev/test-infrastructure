@@ -92,7 +92,7 @@ const DetailTitleSection: React.FC<DetailTitleSectionProps> = ({
     <div className={className}>
       {/* Mobile-only back link; desktop uses the arrow icon below. */}
       <p
-        className='block mb-3 lg:hidden text-(--yellow) cursor-pointer'
+        className='fs-14 block mb-3 lg:hidden text-(--yellow) cursor-pointer'
         onClick={onBack}
       >
         &lt; ย้อนกลับ
@@ -103,13 +103,14 @@ const DetailTitleSection: React.FC<DetailTitleSectionProps> = ({
           onClick={onBack}
         />
         <div className='flex-1 min-w-0'>
-          <h1 className='text-(--yellow)'>
+          {/* fs-h1 / fs-14 are globals.css's h1 / p sizes — fs on every text, nothing moves. */}
+          <h1 className='fs-h1 text-(--yellow)'>
             {feature} : สายทาง {roadCode}
           </h1>
           {/* Mobile (< sm): stacks vertically. Desktop (sm+): single inline row. */}
           <div className='flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2'>
             <div className='flex flex-wrap items-center gap-2'>
-              <p>{installPoint}</p>
+              <p className='fs-14'>{installPoint}</p>
               <TbInfoSquareRoundedFilled
                 size={24}
                 title='ดูข้อมูลโครงการ'
