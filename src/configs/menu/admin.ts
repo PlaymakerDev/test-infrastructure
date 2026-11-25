@@ -147,6 +147,17 @@ const admin: AdminMenuItem[] = [
     path_active: "/admin/lpr",
     path_list: [],
   },
+  {
+    key: '18',
+    title: 'ICWS',
+    label: "ICWS",
+    label_key: "icws",
+    icon: "TbRadar2",
+    default_color_icon: '',
+    path: "/admin/icws",
+    path_active: "/admin/icws",
+    path_list: [],
+  },
   // SETTING
   {
     key: '12',

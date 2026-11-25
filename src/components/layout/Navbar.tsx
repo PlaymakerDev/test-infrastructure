@@ -35,6 +35,7 @@ import {
   TbShieldHalf,
   TbSettings,
   TbCurrentLocation,
+  TbRadar2,
   TbLock,
   TbLockOpen,
   TbLogout,
@@ -79,6 +80,8 @@ const DEPT_SCOPED_KEYS = new Set([
   "bridge_lighting",
   "tunnel",
   "lpr",
+  // ICWS overall ใช้ API แพทเทิร์นเดียวกับเมนูอื่น (/icws/departments/{dept}/overview…)
+  "icws",
 ]);
 
 // Menus gated on the Sidebar API: label_key → the solution key that
@@ -125,6 +128,8 @@ const DIRECT_FOCUS_TOGGLE_ROUTES = new Set([
   // per-side options were never useful there; one click = ซ่อนทั้งสองฝั่ง,
   // same as traffic-volume overall.
   "/admin/traffic-lighting",
+  // ICWS ใช้โครงเดียวกับ Traffic Lighting (แผงอุปกรณ์ซ้าย + การ์ดสรุปขวา)
+  "/admin/icws",
 ]);
 
 // "คู่มือใช้งานระบบ" in the right-hand menu opens the system manual (public/report/) in
@@ -164,6 +169,7 @@ const ICON_LIST: Record<
   TbShieldHalf,
   TbSettings,
   TbBrandGithubCopilot,
+  TbRadar2,
 };
 
 // The LPR scan-frame glyph (design's text.svg) lives in

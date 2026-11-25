@@ -79,3 +79,17 @@ export const SYSTEM_BRIGHT: Record<SystemType, string> = {
 /** Map popups keep WIM's original bright tone — only the chips and the
  *  dashboard ratio chart moved to the new WIM colour (user 2026-09-24). */
 export const MAP_BRIGHT: Record<SystemType, string> = { ...SYSTEM_BRIGHT, WIM: "#E879DE" }
+
+/**
+ * ICWS (ระบบแจ้งเตือนทางแยก) — its map colour, kept beside the palette but NOT
+ * in SYSTEMS yet: SYSTEM_TYPES drives the dashboard's filter pills, and the
+ * dashboard carries no ICWS data. Amber, picked 2026-11-20 (the user asked
+ * which colour): in the palette's own family (one channel 0, one 0x87) the hue
+ * furthest from all eleven systems in BOTH the fill and its bright twin —
+ * ΔE2000 ≥ 12.5 to every one (fill: VMS 12.6, Street Light 13.6; bright:
+ * Street Light 12.5), wider than Crosswalk–Tunnel's 8.4 already on the map —
+ * and a warning colour for a warning system. White glyph contrast 5.6. The
+ * marker file's #0E0087 sits ΔE 2.8 from Crosswalk. Move into SYSTEMS /
+ * SYSTEM_BRIGHT when the dashboard shows ICWS.
+ */
+export const ICWS_SYSTEM = { color: "#876100", bright: "#E7BE55", label: "ICWS" } as const
