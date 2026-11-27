@@ -1,7 +1,7 @@
 "use client"
 import React, { useCallback, useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Alert, Button, Input, Spin } from 'antd'
+import { Alert, Button, Input, Skeleton } from 'antd'
 import { TbSearch } from 'react-icons/tb'
 import SearchBar, { type FilterConfig, type FilterStats, type ViewMode } from '@/components/searchable/SearchBar'
 import ProjectCardGrid, { type ProjectCardItem } from '@/components/table/ProjectCardGrid'
@@ -35,19 +35,19 @@ const YOUR_SPEED_EXPORT_COLUMNS: {
   align?: 'left' | 'center' | 'right'
   value: (row: YourSpeedOverallRow, index: number) => string | number
 }[] = [
-  { header: 'ลำดับ', width: 7, widthPct: 5, value: (_r, i) => i + 1 },
-  { header: 'หน่วยงาน', width: 18, widthPct: 11, value: (r) => r.bureau || '-' },
-  { header: 'รหัสสายทาง', width: 13, widthPct: 8, value: (r) => r.roadCode || '-' },
-  { header: 'ชื่อโครงการ', width: 40, widthPct: 21, align: 'left', value: (r) => r.projectName || '-' },
-  { header: 'จุดติดตั้ง', width: 32, widthPct: 15, align: 'left', value: (r) => r.installPoint || '-' },
-  // Same fallback as the on-screen cell (contract → budget year), as Traffic Signal's export.
-  { header: 'เลขที่สัญญา', width: 20, widthPct: 11, value: (r) => r.contractNo || (r.budgetYear ? `ปีงบประมาณ ${r.budgetYear}` : '-') },
-  { header: 'การค้ำประกัน', width: 13, widthPct: 7, value: (r) => (r.warranty === 'in-warranty' ? 'ในค้ำ' : 'หมดค้ำ') },
-  { header: 'Phase', width: 8, widthPct: 5, value: (r) => (r.phaseCount > 0 ? r.phaseCount : '-') },
-  { header: 'เรดาร์', width: 8, widthPct: 5, value: (r) => (r.radarCount > 0 ? r.radarCount : '-') },
-  { header: 'สถานะ', width: 12, widthPct: 6, value: (r) => (r.connection === 'online' ? 'ออนไลน์' : 'ออฟไลน์') },
-  { header: 'สถานะ Solar Power', width: 18, widthPct: 6, value: (r) => (r.solar === null ? '-' : r.solar === 'connected' ? 'เชื่อมต่อ' : 'ไม่เชื่อมต่อ') },
-]
+    { header: 'ลำดับ', width: 7, widthPct: 5, value: (_r, i) => i + 1 },
+    { header: 'หน่วยงาน', width: 18, widthPct: 11, value: (r) => r.bureau || '-' },
+    { header: 'รหัสสายทาง', width: 13, widthPct: 8, value: (r) => r.roadCode || '-' },
+    { header: 'ชื่อโครงการ', width: 40, widthPct: 21, align: 'left', value: (r) => r.projectName || '-' },
+    { header: 'จุดติดตั้ง', width: 32, widthPct: 15, align: 'left', value: (r) => r.installPoint || '-' },
+    // Same fallback as the on-screen cell (contract → budget year), as Traffic Signal's export.
+    { header: 'เลขที่สัญญา', width: 20, widthPct: 11, value: (r) => r.contractNo || (r.budgetYear ? `ปีงบประมาณ ${r.budgetYear}` : '-') },
+    { header: 'การค้ำประกัน', width: 13, widthPct: 7, value: (r) => (r.warranty === 'in-warranty' ? 'ในค้ำ' : 'หมดค้ำ') },
+    { header: 'Phase', width: 8, widthPct: 5, value: (r) => (r.phaseCount > 0 ? r.phaseCount : '-') },
+    { header: 'เรดาร์', width: 8, widthPct: 5, value: (r) => (r.radarCount > 0 ? r.radarCount : '-') },
+    { header: 'สถานะ', width: 12, widthPct: 6, value: (r) => (r.connection === 'online' ? 'ออนไลน์' : 'ออฟไลน์') },
+    { header: 'สถานะ Solar Power', width: 18, widthPct: 6, value: (r) => (r.solar === null ? '-' : r.solar === 'connected' ? 'เชื่อมต่อ' : 'ไม่เชื่อมต่อ') },
+  ]
 
 const matchesFilter = (point: YourSpeedOverallRow, filter: string): boolean => {
   switch (filter) {
@@ -133,6 +133,33 @@ const OverallSection: React.FC = () => {
     [displayed, goToDetail],
   )
 
+  const renderDisplayMode = useMemo(() => {
+    switch (viewMode) {
+      case 'GRID':
+        return <ProjectCardGrid items={cardItems} totalLabel='จุดติดตั้ง' />
+      case 'TABLE':
+        return <TableYourSpeed points={displayed} onDetail={goToDetail} />
+      default:
+        return null
+    }
+  }, [cardItems, displayed, goToDetail, viewMode])
+
+  const renderContent = useMemo(() => {
+    if (isLoading) return <Skeleton loading={isLoading} active paragraph={{ rows: 10 }} />
+    if (error) {
+      return (
+        <Alert
+          type='error'
+          showIcon
+          // AntD 6: `message` → `title` (the old name logs a deprecation error)
+          title={error}
+          action={<Button size='small' onClick={refetch}>ลองใหม่</Button>}
+        />
+      )
+    }
+    return renderDisplayMode
+  }, [error, isLoading, renderDisplayMode, refetch])
+
   return (
     <>
       <section>
@@ -191,24 +218,7 @@ const OverallSection: React.FC = () => {
       />
 
       <section className='mt-4'>
-        {error ? (
-          <Alert
-            type='error'
-            showIcon
-            // AntD 6: `message` → `title` (the old name logs a deprecation error)
-            title={error}
-            action={<Button size='small' onClick={refetch}>ลองใหม่</Button>}
-          />
-        ) : isLoading ? (
-          <div className='flex justify-center py-12'>
-            <Spin />
-          </div>
-        ) : viewMode === 'TABLE' ? (
-          <TableYourSpeed points={displayed} onDetail={goToDetail} />
-        ) : (
-          // ป้ายสั้น — การ์ด 4 คอลัมน์ (จอ ~1280) กว้างไม่พอให้ "จุดติดตั้งทั้งหมด" อยู่บรรทัดเดียว
-          <ProjectCardGrid items={cardItems} totalLabel='จุดติดตั้ง' />
-        )}
+        {renderContent}
       </section>
     </>
   )
