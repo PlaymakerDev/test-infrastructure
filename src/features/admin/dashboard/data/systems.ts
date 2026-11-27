@@ -93,3 +93,10 @@ export const MAP_BRIGHT: Record<SystemType, string> = { ...SYSTEM_BRIGHT, WIM: "
  * SYSTEM_BRIGHT when the dashboard shows ICWS.
  */
 export const ICWS_SYSTEM = { color: "#876100", bright: "#E7BE55", label: "ICWS" } as const
+
+/**
+ * Your Speed — duplicated from ICWS and wears the same colour until it gets one
+ * of its own. Like ICWS it stays out of SYSTEMS while the dashboard carries no
+ * data for it.
+ */
+export const YOUR_SPEED_SYSTEM = { ...ICWS_SYSTEM, label: "Your Speed" } as const

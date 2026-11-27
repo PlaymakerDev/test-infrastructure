@@ -36,6 +36,7 @@ import {
   TbSettings,
   TbCurrentLocation,
   TbRadar2,
+  TbBrandSpeedtest,
   TbLock,
   TbLockOpen,
   TbLogout,
@@ -82,6 +83,8 @@ const DEPT_SCOPED_KEYS = new Set([
   "lpr",
   // ICWS overall ใช้ API แพทเทิร์นเดียวกับเมนูอื่น (/icws/departments/{dept}/overview…)
   "icws",
+  // Your Speed — ยังเป็นข้อมูลจำลอง ลิงก์ติด ?dept_id= ไว้เหมือนเมนูอื่นเพื่อรอ API
+  "your_speed",
 ]);
 
 // Menus gated on the Sidebar API: label_key → the solution key that
@@ -130,6 +133,8 @@ const DIRECT_FOCUS_TOGGLE_ROUTES = new Set([
   "/admin/traffic-lighting",
   // ICWS ใช้โครงเดียวกับ Traffic Lighting (แผงอุปกรณ์ซ้าย + การ์ดสรุปขวา)
   "/admin/icws",
+  // Your Speed ใช้โครงเดียวกับ ICWS
+  "/admin/your-speed",
 ]);
 
 // "คู่มือใช้งานระบบ" in the right-hand menu opens the system manual (public/report/) in
@@ -170,6 +175,7 @@ const ICON_LIST: Record<
   TbSettings,
   TbBrandGithubCopilot,
   TbRadar2,
+  TbBrandSpeedtest,
 };
 
 // The LPR scan-frame glyph (design's text.svg) lives in

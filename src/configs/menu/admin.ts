@@ -158,6 +158,17 @@ const admin: AdminMenuItem[] = [
     path_active: "/admin/icws",
     path_list: [],
   },
+  {
+    key: '19',
+    title: 'Your Speed',
+    label: "Your Speed",
+    label_key: "your_speed",
+    icon: "TbBrandSpeedtest",
+    default_color_icon: '',
+    path: "/admin/your-speed",
+    path_active: "/admin/your-speed",
+    path_list: [],
+  },
   // SETTING
   {
     key: '12',
