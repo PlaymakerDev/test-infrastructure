@@ -64,10 +64,6 @@
   font-size: clamp(1.125rem, 4.8vw, 1.25rem);
 }
 
-.fs-18-rem {
-  font-size: 1.14rem;
-}
-
 .fs-16 {
   font-size: clamp(1rem, 4.27vw, 1.125rem);
 }
@@ -76,14 +72,12 @@
   font-size: clamp(0.875rem, 3.73vw, 1rem);
 }
 
-/* 14px is the app-wide minimum font size (ticket 2). fs-12/fs-12 floor at
-   0.875rem (14px) — apply `fs-12` to any element that was rendering smaller. */
 .fs-12 {
-  font-size: 0.875rem;
+  font-size: clamp(0.75rem, 3vw, 0.875rem);
 }
 
-.fs-12 {
-  font-size: 0.875rem;
+.fs-11 {
+  font-size: clamp(0.6875rem, 2.67vw, 0.75rem);
 }
 
 /* Below that minimum on purpose: a legend the Figma sets at 10px (ICWS's radar
@@ -130,6 +124,7 @@ div[_echarts_instance_]>div,
 .echarts-tooltip {
   font-family: var(--font-ibm-plex-sans-thai), Arial, Helvetica, sans-serif !important;
 }
+
 /* Axis / legend / any in-chart text — every chart wrapper renders with
  * `renderer: 'svg'`, so (unlike canvas) the labels are real <text> nodes and
  * CSS CAN reach them. ECharts stamps `font: 12px sans-serif` inline on each,
@@ -140,6 +135,7 @@ div[_echarts_instance_]>div,
 div[_echarts_instance_] svg text {
   font-family: var(--font-ibm-plex-sans-thai), Arial, Helvetica, sans-serif !important;
 }
+
 /* ─── Navbar right-cluster dropdown menus (map-focus picker, "..." menu) ──
  * Same chrome as the notification bell / find-on-page popouts: glass-dark
  * background, yellow hairline border + soft glow, rounded corners — so every
@@ -156,14 +152,17 @@ div[_echarts_instance_] svg text {
     0 0 22px rgba(252, 209, 22, 0.18) !important;
   padding: 6px;
 }
+
 .nav-glow-menu .ant-dropdown-menu-item {
   color: rgba(255, 255, 255, 0.85) !important;
   border-radius: 10px;
 }
+
 .nav-glow-menu .ant-dropdown-menu-item:hover {
   background: rgba(252, 209, 22, 0.12) !important;
   color: #fff !important;
 }
+
 /* Pin both navbar dropdowns to the shared 60px popout line (same as the
  * find/notification panels' `calc(var(--nav-h) - 12px)`). Trigger-relative
  * offsets couldn't line up because each trigger button has a different
@@ -183,6 +182,7 @@ div[_echarts_instance_] svg text {
   position: fixed !important;
   top: calc(var(--nav-h, 72px) - 12px) !important;
 }
+
 /* The "..." trigger is the right-most icon, so its centered menu used to
  * kiss the viewport edge — pin it to the same 16px right inset the bell /
  * find panels use (their `right-4`). */
