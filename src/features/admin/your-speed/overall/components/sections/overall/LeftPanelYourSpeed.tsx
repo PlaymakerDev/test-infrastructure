@@ -92,7 +92,7 @@ const LeftPanelYourSpeed: React.FC<Props> = (props) => {
       </div>
 
       <div className='mt-3 rounded-2xl w-full min-w-0 p-3 sm:p-4 flex flex-col gap-3 relative isolate overflow-hidden bg-[#191919CC]'>
-        <div className='relative flex flex-col items-center justify-center text-center py-1'>
+        <div className='relative flex flex-col items-center justify-center text-center py-5'>
           <div
             aria-hidden
             className='bg-[#66AEFF80] blur-xl pointer-events-none absolute left-1/2 top-1/2 -z-10 w-[62%] h-[150%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]'
