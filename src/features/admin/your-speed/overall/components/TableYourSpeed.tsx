@@ -4,46 +4,15 @@ import { Table } from 'antd'
 import type { ColumnsType } from 'antd/es/table'
 import { TbLink, TbUnlink, TbWifi, TbWifiOff } from 'react-icons/tb'
 import DetailLinkText from '@/components/table/DetailLinkText'
-import { ContractInfoCell, ProjectInfoIcon } from '@/components/modal'
 import { SHOW_PROJECT_NAME } from '@/constants/featureFlags'
 import { countDistinctProjects, projectKey } from '@/features/admin/traffic-volume/shared/utils/groupByBureau'
 import type { YourSpeedOverallRow } from '../data/view'
+import { ContractCell, Pill } from '../components'
 
 interface Props {
-  /** จุดติดตั้งที่ผ่านตัวกรอง/คำค้นแล้ว เรียงตาม สทช. → โครงการ → สายทาง */
   points: YourSpeedOverallRow[]
   onDetail: (point: YourSpeedOverallRow) => void
 }
-
-/** Outlined pill — the warranty / status / Solar Power cells, as Traffic Signal's. */
-const Pill: React.FC<{ text: string; color: string; icon?: React.ReactNode }> = ({ text, color, icon }) => (
-  <span
-    className='inline-flex items-center gap-1 px-3 py-1 rounded-full fs-12 whitespace-nowrap'
-    style={{ border: `1px solid ${color}`, color }}
-  >
-    {icon}
-    {text}
-  </span>
-)
-
-/** เลขที่สัญญา as every overall table shows it (ContractInfoCell). The mock's
- *  points have no project in the backend yet (`projectId` null): the same
- *  cell with its ⓘ grey — ContractInfoCell lights it for any contract, and it
- *  would open an empty Project Info. */
-const ContractCell: React.FC<{ point: YourSpeedOverallRow }> = ({ point }) =>
-  point.projectId != null ? (
-    <ContractInfoCell
-      contractNo={point.contractNo}
-      budgetYear={point.budgetYear}
-      projectId={point.projectId}
-      roadId={point.roadId || null}
-    />
-  ) : (
-    <span className='inline-flex items-center gap-1.5'>
-      <span>{point.contractNo || (point.budgetYear ? `ปีงบประมาณ ${point.budgetYear}` : '-')}</span>
-      <ProjectInfoIcon projectId={null} enabled={false} />
-    </span>
-  )
 
 /** Single-table row — a bureau divider or an install point. `roadCodeSpan`
  *  merges consecutive rows of one road in the รหัสสายทาง column. */
@@ -107,20 +76,29 @@ const TableYourSpeed: React.FC<Props> = ({ points, onDetail }) => {
           row.kind === 'bureau'
             ? { colSpan: TOTAL_COLS, style: { background: '#2a2a2a', padding: '10px 16px' } }
             : { rowSpan: row.roadCodeSpan },
-        render: (_, row) =>
-          row.kind === 'bureau' ? (
-            <div className='flex items-center gap-3'>
-              <span className='text-white font-bold'>{row.bureau}</span>
-              <span
-                className='inline-flex items-center justify-center px-3 py-0.5 rounded-full fs-12'
-                style={{ border: '1px solid #fff', color: '#fff' }}
+        render: (_, row) => {
+          if (row.kind === 'bureau') {
+            return (
+              <div className='flex items-center gap-3'>
+                <h5>{row.bureau}</h5>
+                <span
+                  className='inline-flex items-center justify-center px-3 py-0.5 rounded-full fs-12'
+                  style={{ border: '1px solid #fff', color: '#fff' }}
+                >
+                  {row.count} โครงการ
+                </span>
+              </div>
+            )
+          } else {
+            return (
+              <DetailLinkText
+                onClick={() => onDetail(row.point)}
               >
-                {row.count} โครงการ
-              </span>
-            </div>
-          ) : (
-            <DetailLinkText onClick={() => onDetail(row.point)}>{row.point.roadCode}</DetailLinkText>
-          ),
+                {row.point.roadCode}
+              </DetailLinkText>
+            )
+          }
+        }
       },
       {
         title: 'ชื่อโครงการ',
@@ -128,106 +106,130 @@ const TableYourSpeed: React.FC<Props> = ({ points, onDetail }) => {
         className: 'col-project-name',
         ellipsis: true,
         onCell: hiddenOnBureau,
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : (
-            <DetailLinkText onClick={() => onDetail(row.point)}>{row.point.projectName}</DetailLinkText>
-          ),
+        render: (_, row) => {
+          if (row.kind === 'bureau') {
+            return null
+          } else {
+            return (
+              <DetailLinkText
+                onClick={() => onDetail(row.point)}
+              >
+                {row.point.projectName}
+              </DetailLinkText>
+            )
+          }
+        },
       },
       {
         title: 'จุดติดตั้ง',
         key: 'installPoint',
         width: 280,
         onCell: hiddenOnBureau,
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : (
-            <DetailLinkText onClick={() => onDetail(row.point)}>{row.point.installPoint}</DetailLinkText>
-          ),
+        render: (_, row) => {
+          if (row.kind === 'bureau') {
+            return null
+          } else {
+            return (
+              <DetailLinkText
+                onClick={() => onDetail(row.point)}
+              >
+                {row.point.installPoint}
+              </DetailLinkText>
+            )
+          }
+        },
       },
       {
         title: 'เลขที่สัญญา',
         key: 'contractNo',
         width: 180,
         onCell: hiddenOnBureau,
-        render: (_, row) => (row.kind === 'bureau' ? null : <ContractCell point={row.point} />),
+        render: (_, row) => {
+          if (row.kind === 'bureau') return
+          return <ContractCell point={row.point} />
+        },
       },
       {
         title: 'การค้ำประกัน',
         key: 'warranty',
         width: 130,
         onCell: hiddenOnBureau,
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : row.point.warranty === 'in-warranty' ? (
-            <Pill text='ในค้ำ' color='#05F2DB' />
-          ) : (
-            <Pill text='หมดค้ำ' color='#979797' />
-          ),
-      },
-      {
-        title: 'Phase',
-        key: 'phase',
-        width: 90,
-        onCell: hiddenOnBureau,
-        // 0 = no legs configured; a literal "0" reads as a measurement — a dash, as Traffic Signal.
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : <span className='text-white'>{row.point.phaseCount > 0 ? row.point.phaseCount : '-'}</span>,
+        render: (_, row) => {
+          if (row.kind === 'bureau') return null
+          return (
+            <Pill
+              text={row.point.warranty === 'in-warranty' ? 'ในค้ำ' : 'หมดค้ำ'}
+              color={row.point.warranty === 'in-warranty' ? '#05F2DB' : '#979797'}
+            />
+          )
+        },
       },
       {
         title: 'เรดาร์',
         key: 'radar',
         width: 90,
         onCell: hiddenOnBureau,
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : <span className='text-white'>{row.point.radarCount > 0 ? row.point.radarCount : '-'}</span>,
+        render: (_, row) => {
+          if (row.kind === 'bureau') return
+          return row.point.radarCount > 0 ? row.point.radarCount : '-'
+        },
       },
       {
         title: 'สถานะ',
         key: 'connection',
         width: 120,
         onCell: hiddenOnBureau,
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : row.point.connection === 'online' ? (
-            <Pill text='ออนไลน์' color='#66AEFF' icon={<TbWifi size={14} />} />
-          ) : (
-            <Pill text='ออฟไลน์' color='#E94C4C' icon={<TbWifiOff size={14} />} />
-          ),
+        render: (_, row) => {
+          if (row.kind === 'bureau') return
+          return (
+            <Pill
+              text={row.point.connection === 'online' ? 'ออนไลน์' : 'ออฟไลน์'}
+              color={row.point.connection === 'online' ? '#66AEFF' : '#E94C4C'}
+              icon={row.point.connection === 'online' ?
+                <TbWifi className='fs-14' /> :
+                <TbWifiOff className='fs-14' />
+              }
+            />
+          )
+        }
       },
       {
         title: 'สถานะ Solar Power',
         key: 'solar',
         width: 170,
         onCell: hiddenOnBureau,
-        // null = แหล่งข้อมูลยังไม่ส่งสถานะโซลาร์ — ขีด ไม่เดาว่าไม่เชื่อมต่อ
-        render: (_, row) =>
-          row.kind === 'bureau' ? null : row.point.solar === null ? (
-            <span className='text-white'>-</span>
-          ) : row.point.solar === 'connected' ? (
-            <Pill text='เชื่อมต่อ' color='#66AEFF' icon={<TbLink size={14} />} />
-          ) : (
-            <Pill text='ไม่เชื่อมต่อ' color='#E94C4C' icon={<TbUnlink size={14} />} />
-          ),
+        render: (_, row) => {
+          if (row.kind === 'bureau') return
+          if (!row.point.solar) return '-'
+          return (
+            <Pill
+              text={row.point.solar === 'connected' ? 'เชื่อมต่อ' : 'ไม่เชื่อมต่อ'}
+              color={row.point.solar === 'connected' ? '#66AEFF' : '#E94C4C'}
+              icon={row.point.solar === 'connected' ?
+                <TbLink className='fs-14' /> :
+                <TbUnlink className='fs-14' />
+              }
+            />
+          )
+        }
       },
     ]
 
-    // ชื่อโครงการ hidden behind the app-wide flag — flip SHOW_PROJECT_NAME to restore.
     return SHOW_PROJECT_NAME ? all : all.filter((col) => col.key !== 'projectName')
   }, [onDetail])
 
   return (
     <Table<Row>
-      // antd's default empty text is English ("No data") — no global Thai locale.
-      locale={{ emptyText: 'ไม่พบข้อมูล' }}
       key={tableKey}
       rowKey='id'
       columns={columns}
       dataSource={data}
       pagination={false}
       size='middle'
-      // Stay inside the table on narrow viewports — Traffic Signal's width.
-      scroll={{ x: 1400 }}
-      // Yellow row dividers shared with bridge-lighting / traffic-signal
-      // (`src/styles/antd.css`, `.bridge-projects-table`).
+      scroll={{ x: 'max-content' }}
       className='bridge-projects-table'
       rowClassName={(row) => (row.kind === 'point' ? 'project-row' : '')}
+      locale={{ emptyText: 'ไม่พบข้อมูล' }}
     />
   )
 }
