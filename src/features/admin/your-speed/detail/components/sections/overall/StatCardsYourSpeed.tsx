@@ -1,113 +1,28 @@
 "use client"
 import React, { useSyncExternalStore } from 'react'
-import { TbAlertCircle, TbArrowNarrowRight, TbCar, TbGauge } from 'react-icons/tb'
+import { TbAlertCircle, TbCar, TbGauge } from 'react-icons/tb'
 import { fmtNumber } from '@/utils/formatNumber'
 import type { YourSpeedApproach } from '@/types/your-speed'
-import { yourSpeedTravelDirection } from '../../../data/phase'
-import { TWIN_LIVE_INITIAL, type TwinLive, type TwinLiveStore } from '../../../data/twin/liveStore'
+import type { TwinLiveStore } from '../../../data/twin/liveStore'
 import type { YourSpeedOverviewSummary } from '../../../data/view'
+import { LIME, PURPLE, RED, SKY, SUB, TEAL, WHITE } from '../../constants'
+import { alertState, getServerSnapshot, hourAfter, noLiveData } from '../../../helpers/speedHelper'
+import { BeaconIcon, RadarSightIcon } from '@/components/icon'
 
 interface Props {
   approaches: YourSpeedApproach[]
-  /** Volumes, speeds and warnings — null where the source has none: the card shows '-'. */
   summary: YourSpeedOverviewSummary
-  /** The twin's live store — the alert and main-radar cards read the frame the map draws. */
   store: TwinLiveStore
 }
 
-// Figma (user 2026-11-20): every card in a colour of its own — a 2px border, the
-// colour at 10% for the fill, icon and title in it; values white, a state to
-// heed red.
-const WHITE = '#FFFFFF'
-const LIME = '#B2FF00'
-const TEAL = '#05F2DB'
-const SKY = '#00BFFF'
-const PURPLE = '#CA66FF'
-const RED = '#E94C4C'
-const YELLOW = '#FCD116'
-const SUB = '#979797'
-
-const getServerSnapshot = () => TWIN_LIVE_INITIAL
-
-const formatTime = (ts: number) => new Date(ts).toLocaleTimeString('th-TH', { hour12: false })
-
-/** "07:00" → "08:00" (the hour a row of `hourly` ends). */
-const hourAfter = (label: string) => `${String(Number(label.slice(0, 2)) + 1).padStart(2, '0')}:00`
-
-/** The warning sign's lamp — a filled disc with a glint (the design's icon; not in Tabler). */
-const BeaconIcon: React.FC = () => (
-  <svg width={24} height={24} viewBox='0 0 24 24' aria-hidden>
-    <circle cx='12' cy='12' r='10' fill='currentColor' />
-    <path d='M17.2 13.4a5.6 5.6 0 0 1-4.2 4.1' fill='none' stroke='#191919' strokeOpacity={0.75} strokeWidth={2} strokeLinecap='round' />
-  </svg>
-)
-
-/** A radar's sight — four corners, a ring and its ticks (the design's icon; not in Tabler). */
-export const RadarSightIcon: React.FC = () => (
-  <svg width={24} height={24} viewBox='0 0 24 24' fill='none' stroke='currentColor' strokeWidth={2} strokeLinecap='round' strokeLinejoin='round' aria-hidden>
-    <path d='M4 8V6a2 2 0 0 1 2-2h2' />
-    <path d='M4 16v2a2 2 0 0 0 2 2h2' />
-    <path d='M16 4h2a2 2 0 0 1 2 2v2' />
-    <path d='M16 20h2a2 2 0 0 0 2-2v-2' />
-    <circle cx='12' cy='12' r='2.5' />
-    <path d='M12 4v2.5M12 17.5V20M4 12h2.5M17.5 12H20' />
-  </svg>
-)
-
-const StatCard: React.FC<{ color: string; icon: React.ReactNode; title: string; sub: React.ReactNode; children: React.ReactNode }> = ({
-  color,
-  icon,
-  title,
-  sub,
-  children,
-}) => (
-  <div className='min-w-0 rounded-2xl px-5 py-4 flex flex-col gap-1.5' style={{ border: `2px solid ${color}`, background: `${color}1A` }}>
-    <div className='flex items-center gap-2 min-w-0' style={{ color }}>
-      <span className='inline-flex shrink-0'>{icon}</span>
-      <p className='fs-14 font-bold m-0 leading-tight min-w-0' style={{ color }}>{title}</p>
-    </div>
-    <p className='m-0 flex flex-wrap items-baseline gap-x-1.5 leading-tight'>{children}</p>
-    <p className='fs-12 m-0 leading-snug' style={{ color: SUB }}>{sub}</p>
-  </div>
-)
-
-const Value: React.FC<{ value: string; unit?: string; color?: string }> = ({ value, unit, color = WHITE }) => (
-  <>
-    <span className='fs-24 font-bold tabular-nums' style={{ color }}>{value}</span>
-    {unit && <span className='fs-12 whitespace-nowrap' style={{ color: SUB }}>{unit}</span>}
-  </>
-)
-
-/** A number or '-' (grey, no unit) when the source has no value. */
-const NumberValue: React.FC<{ value: number | null; unit: string; format: (v: number) => string }> = ({ value, unit, format }) =>
-  value === null ? <Value value='-' color={SUB} /> : <Value value={format(value)} unit={unit} />
-
-const fmtSpeed = (v: number | null) => (v === null ? '-' : v.toFixed(1))
-
-/** Live data that cannot be trusted right now: no frames (a quiet device), the call failing, or
- *  the playhead past the last frame. Its "ปลอดภัย" would be a guess. */
-const noLiveData = (live: TwinLive) => live.feed === 'no-data' || live.feed === 'error' || live.stale
-
-const alertState = (live: TwinLive): { text: string; color: string } => {
-  if (live.feed === 'error') return { text: 'เชื่อมต่อไม่ได้', color: SUB }
-  if (noLiveData(live)) return { text: 'ไม่มีข้อมูล', color: SUB }
-  if (!live.ready) return { text: 'กำลังเชื่อมต่อ', color: SUB }
-  return live.warning ? { text: 'กำลังเตือน', color: RED } : { text: 'ปลอดภัย', color: WHITE }
-}
-
-/** The six cards over the overview, as Figma lays them (user 2026-11-20): สถานะ
- *  การแจ้งเตือน (moved up from the panel beside the map), the main road's
- *  volume, the junction's speed, how often the sign warned, and the two
- *  main-road radars. One column on a phone, 2 on a tablet, 3 on a laptop, 6 from
- *  1536px — Figma's cards carry more words than the old ones: two to a phone's
- *  row broke "กำลังเตือน" and the titles over several lines. */
-const StatCardsYourSpeed: React.FC<Props> = ({ approaches, summary, store }) => {
+const StatCardsYourSpeed: React.FC<Props> = (props) => {
+  const { approaches, summary, store } = props
   const live = useSyncExternalStore(store.subscribe, store.get, getServerSnapshot)
   const { peak } = summary
 
   const alert = alertState(live)
   const radarsKnown = live.ready && !noLiveData(live)
-  // The radars that set the sign off, in phase order.
+
   const mainRadars = approaches
     .filter((leg) => leg.role === 'main')
     .sort((a, b) => a.phase - b.phase)
@@ -115,66 +30,101 @@ const StatCardsYourSpeed: React.FC<Props> = ({ approaches, summary, store }) => 
 
   return (
     <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6 gap-3'>
-      <StatCard
-        color={WHITE}
-        icon={<TbAlertCircle size={24} />}
-        title='สถานะการแจ้งเตือน'
-        sub={`ตรวจพบยานพาหนะล่าสุด : ${live.lastDetectedAt ? `${formatTime(live.lastDetectedAt)} น.` : '-'}`}
-      >
-        <Value value={alert.text} color={alert.color} />
-      </StatCard>
-      <StatCard
-        color={LIME}
-        icon={<TbCar size={24} />}
-        title='ปริมาณจราจรสายหลัก'
-        sub={`ปริมาณจราจรสายรอง : ${summary.minorVolume === null ? '-' : `${fmtNumber(summary.minorVolume)} คัน`}`}
-      >
-        <NumberValue value={summary.mainVolume} unit='คัน' format={fmtNumber} />
-      </StatCard>
-      <StatCard
-        color={TEAL}
-        icon={<TbGauge size={24} />}
-        title='ความเร็วเฉลี่ยทั้งทางแยก'
-        sub={
-          <>
-            ความเร็วเฉลี่ย สายหลัก : <span style={{ color: TEAL }}>{fmtSpeed(summary.avgMain)}</span> / สายรอง{' '}
-            <span style={{ color: YELLOW }}>{fmtSpeed(summary.avgMinor)}</span>
-          </>
-        }
-      >
-        <NumberValue value={summary.avgSpeed} unit='กม./ชม.' format={(v) => v.toFixed(1)} />
-      </StatCard>
-      <StatCard
-        color={SKY}
-        icon={<BeaconIcon />}
-        title='ความถี่ป้ายเตือนทำงาน'
-        sub={peak ? `แจ้งเตือนมากที่สุด : ${fmtNumber(peak.warnings)} ครั้ง (${peak.label}-${hourAfter(peak.label)} น.)` : 'แจ้งเตือนมากที่สุด : -'}
-      >
-        <NumberValue value={summary.warnings24h} unit='ครั้ง' format={fmtNumber} />
-      </StatCard>
+      {/* CARD 1 */}
+      <div className={`min-w-0 rounded-2xl px-5 py-4 border-2 border-white bg-[${WHITE}1A]`}>
+        <div className={`flex items-center gap-2 min-w-0 text-[${WHITE}]`}>
+          <span className='inline-flex shrink-0'>
+            <TbAlertCircle className='fs-24' />
+          </span>
+          <h4 className={`m-0 leading-tight min-w-0 text-[${WHITE}]`}>
+            สถานะการแจ้งเตือน
+          </h4>
+        </div>
+        <h1 className={`tabular-nums text-[${alert.color}]`}>{alert.text}</h1>
+      </div>
+
+      {/* CARD 2 */}
+      <div className={`min-w-0 rounded-2xl px-5 py-4 border-2 border-[${LIME}] bg-[${LIME}1A]`}>
+        <div className={`flex items-center gap-2 min-w-0 text-[${LIME}]`}>
+          <span className='inline-flex shrink-0'>
+            <TbCar className='fs-24' />
+          </span>
+          <h4 className={`m-0 leading-tight min-w-0 text-[${LIME}]`}>
+            ปริมาณจราจร
+          </h4>
+        </div>
+        <h1 className={`tabular-nums`}>
+          {fmtNumber(Number(summary.mainVolume)) || 0} <span className='fs-12 font-normal text-white/50'>คัน</span>
+        </h1>
+      </div>
+
+      {/* CARD 3 */}
+      <div className={`min-w-0 rounded-2xl px-5 py-4 border-2 border-[${TEAL}] bg-[${TEAL}1A]`}>
+        <div className={`flex items-center gap-2 min-w-0 text-[${TEAL}]`}>
+          <span className='inline-flex shrink-0'>
+            <TbGauge className='fs-24' />
+          </span>
+          <h4 className={`m-0 leading-tight min-w-0 text-[${TEAL}]`}>
+            ความเร็วเฉลี่ย
+          </h4>
+        </div>
+        <h1 className={`tabular-nums`}>
+          {fmtNumber(Number(summary.avgSpeed), 1) || 0} <span className='fs-12 font-normal text-white/50'>กม./ชม.</span>
+        </h1>
+      </div>
+
+      {/* CARD 4 */}
+      <div className={`min-w-0 rounded-2xl px-5 py-4 border-2 border-[${SKY}] bg-[${SKY}1A]`}>
+        <div className={`flex items-center gap-2 min-w-0 text-[${SKY}]`}>
+          <span className='inline-flex shrink-0'>
+            <BeaconIcon width={28} height={28} className={`text-[${SKY}]`} />
+          </span>
+          <h4 className={`m-0 leading-tight min-w-0 text-[${SKY}]`}>
+            ความถี่ป้ายเตือนทำงาน
+          </h4>
+        </div>
+        <h1 className={`tabular-nums`}>
+          {fmtNumber(Number(summary.warnings24h), 1) || 0} <span className='fs-12 font-normal text-white/50'>ครั้ง</span>
+        </h1>
+        <p className={`fs-12 m-0 leading-snug text-white/50`}>
+          {peak ? `แจ้งเตือนมากที่สุด : ${fmtNumber(peak.warnings)} ครั้ง (${peak.label}-${hourAfter(peak.label)} น.)` : 'แจ้งเตือนมากที่สุด : -'}
+        </p>
+      </div>
+
+      {/* CARD 5 */}
       {mainRadars.map((leg, i) => {
         const detected = live.radars[leg.radarId]?.detected ?? false
-        const { from, to } = yourSpeedTravelDirection(leg, approaches)
         return (
-          <StatCard
+          <div
             key={leg.radarId}
-            color={PURPLE}
-            icon={<RadarSightIcon />}
-            title={`เรดาร์สายหลักตัวที่ ${i + 1}`}
-            sub={
-              <span className='inline-flex flex-wrap items-center gap-x-1.5'>
-                {from}
-                <TbArrowNarrowRight size={18} className='shrink-0' aria-label='ไป' />
-                {to}
-              </span>
-            }
+            className={`min-w-0 rounded-2xl px-5 py-4 border-2 border-[${PURPLE}] bg-[${PURPLE}1A]`}
           >
-            {radarsKnown ? (
-              <Value value={detected ? 'ตรวจพบ' : 'ตรวจไม่พบ'} color={detected ? RED : WHITE} />
-            ) : (
-              <Value value='-' color={SUB} />
-            )}
-          </StatCard>
+            <div className={`flex items-center gap-2 min-w-0 text-[${PURPLE}]`}>
+              <span className='inline-flex shrink-0'>
+                <RadarSightIcon width={28} height={28} className={`text-[${PURPLE}]`} />
+              </span>
+              <h4 className={`m-0 leading-tight min-w-0 text-[${PURPLE}]`}>
+                {`เรดาร์สายหลักตัวที่ ${i + 1}`}
+              </h4>
+            </div>
+            {radarsKnown ?
+              <h1
+                className={`tabular-nums`}
+                style={{
+                  color: detected ? RED : WHITE
+                }}
+              >
+                {detected ? 'ตรวจพบ' : 'ตรวจไม่พบ'}
+              </h1>
+              :
+              <h1
+                className={`tabular-nums`}
+                style={{ color: SUB }}
+              >
+                -
+              </h1>
+            }
+          </div>
         )
       })}
     </div>

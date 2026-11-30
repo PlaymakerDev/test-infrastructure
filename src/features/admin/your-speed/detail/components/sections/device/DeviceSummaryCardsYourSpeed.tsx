@@ -2,7 +2,7 @@
 import React from 'react'
 import { TbAlertCircle, TbBox, TbCircleArrowRightFilled, TbLayoutGrid } from 'react-icons/tb'
 import { DEVICE_COLOR, type DeviceSummary } from '../../../data/device'
-import { RadarSightIcon } from '../overall/StatCardsYourSpeed'
+import { RadarSightIcon } from '@/components/icon'
 
 interface Props {
   summary: DeviceSummary

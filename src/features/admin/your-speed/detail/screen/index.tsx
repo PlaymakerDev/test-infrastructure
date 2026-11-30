@@ -1,76 +1,83 @@
 "use client"
-import React, { useState } from 'react'
-import { useRouter } from 'next/navigation'
+import React, { useMemo } from 'react'
 import { ProjectInfoModal } from '@/components/modal'
 import { useYourSpeedDetail } from '@/hooks/queries/your-speed'
 import DeviceSection from '../components/DeviceSection'
 import OverallSection from '../components/OverallSection'
 import TitleSection from '../components/TitleSection'
 import TrafficSection from '../components/TrafficSection'
-import { headerFromPoint, summaryFromMock } from '../data/view'
-import type { YourSpeedDetail } from '@/types/your-speed'
+import { summaryFromMock } from '../data/view'
+import { Empty, Skeleton } from 'antd'
+import { DetailProvider, useDetailContext } from '../context'
 
 interface Props {
   id: string
 }
 
-const Loading: React.FC = () => (
-  <div className='main-screen px-10 pt-10 flex items-center justify-center'>
-    <div className='flex flex-col items-center gap-3'>
-      <div className='w-10 h-10 border-2 border-(--yellow) border-t-transparent rounded-full animate-spin' />
-      <p className='text-white/70'>กำลังโหลด...</p>
-    </div>
-  </div>
-)
-
-const NotFound: React.FC<Props> = ({ id }) => {
-  const router = useRouter()
-  return (
-    <div className='main-screen px-10 pt-10'>
-      <h1 className='text-(--yellow)'>ไม่พบข้อมูลจุดติดตั้ง Your Speed</h1>
-      <p className='text-white/70 mt-2'>
-        รหัสจุดติดตั้ง: <span className='text-white'>{id}</span>
-      </p>
-      <button
-        className='mt-4 px-4 py-2 rounded bg-(--yellow) text-black font-semibold'
-        onClick={() => router.back()}
-        type='button'
-      >
-        กลับ
-      </button>
-    </div>
-  )
-}
-
 /** โครงหน้า detail — 3 แท็บ: ภาพรวม / สถิติการจราจร / สถานะอุปกรณ์และการแจ้งเตือน */
-const DetailLayout: React.FC<{ detail: YourSpeedDetail }> = ({ detail }) => {
-  const [currentTab, setCurrentTab] = useState('OVERALL')
+const DetailContent = () => {
+  const { currentTab, solutionId } = useDetailContext()
+  const { data: detail } = useYourSpeedDetail(solutionId ? Number(solutionId) : 0)
+
+  const renderContent = useMemo(() => {
+    if (!detail) return null
+    switch (currentTab) {
+      case 'OVERALL':
+        return (
+          <OverallSection
+            point={detail.point}
+            summary={summaryFromMock(detail)}
+            twinKey={String(detail.point.id)}
+          />
+        )
+      case 'TRAFFIC':
+        return <TrafficSection detail={detail} />
+      case 'DEVICE':
+        return <DeviceSection detail={detail} />
+      default:
+        return (
+          <OverallSection
+            point={detail.point}
+            summary={summaryFromMock(detail)}
+            twinKey={String(detail.point.id)}
+          />
+        )
+    }
+  }, [currentTab, detail])
+
+  // Guarded after all hooks above run unconditionally (react-hooks/rules-of-hooks).
+  // In practice `detail` is already resolved here — the parent screen below
+  // only mounts this once `useYourSpeedDetail` has settled on the same query key.
+  if (!detail) return null
+
   return (
     <div className='main-screen'>
-      <TitleSection header={headerFromPoint(detail.point)} setCurrentTab={setCurrentTab} />
+      <TitleSection />
       <section className='mt-8 px-10 pb-8'>
-        {currentTab === 'OVERALL' && (
-          <OverallSection point={detail.point} summary={summaryFromMock(detail)} twinKey={String(detail.point.id)} />
-        )}
-        {currentTab === 'TRAFFIC' && <TrafficSection detail={detail} />}
-        {currentTab === 'DEVICE' && <DeviceSection detail={detail} />}
+        {renderContent}
       </section>
-      {/* Global Project Info modal — เปิดจากไอคอน ⓘ ในหัวหน้า */}
-      <ProjectInfoModal />
     </div>
   )
 }
 
-/** หน้า detail ของจุดติดตั้ง Your Speed (ข้อมูลจำลอง — route id = id จุดของข้อมูลจำลอง) */
-const YourSpeedDetailScreen: React.FC<Props> = ({ id }) => {
-  const numericId = Number(id)
-  const validId = Number.isInteger(numericId) && numericId > 0
-  const { data: detail, isLoading } = useYourSpeedDetail(validId ? numericId : 0)
+const YourSpeedDetailScreen: React.FC<Props> = (props) => {
+  const { id } = props
+  const solutionId = String(Array.isArray(id) ? id[0] : id ?? '')
+  const { data: detail, isLoading, isError } = useYourSpeedDetail(solutionId ? Number(solutionId) : 0)
 
-  if (validId && isLoading) return <Loading />
-  if (!detail) return <NotFound id={id} />
+  if (isLoading) return <Skeleton loading={isLoading} active paragraph={{ rows: 4 }} />
+  // `data === null` means "not found" (see useYourSpeedDetail's doc comment) —
+  // treat it the same as an error instead of letting a null `detail` through.
+  if (isError || !detail) return <Empty description='ไม่พบข้อมูลหรือพบข้อผิดพลาดระหว่างการโหลดข้อมูล' />
 
-  return <DetailLayout detail={detail} />
+  return (
+    <DetailProvider
+      solutionId={solutionId}
+    >
+      <DetailContent />
+      <ProjectInfoModal />
+    </DetailProvider>
+  )
+
 }
-
 export default React.memo<Props>(YourSpeedDetailScreen)
