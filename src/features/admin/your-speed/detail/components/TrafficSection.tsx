@@ -32,7 +32,8 @@ interface Props {
  *  ปริมาณรายชั่วโมง / แยกตามทิศทาง → เมทริกซ์ความหนาแน่น / การกระจายความเร็ว →
  *  ความเร็วรายชั่วโมง / ชั่วโมงเร่งด่วน → การทำงานของป้ายเตือน → ตารางรายชั่วโมง.
  *  ทุกส่วนคำนวณจากข้อมูลรายชั่วโมงของวันที่เลือกชุดเดียวกัน */
-const TrafficSection: React.FC<Props> = ({ detail }) => {
+const TrafficSection: React.FC<Props> = (props) => {
+  const { detail } = props
   const { point } = detail
   const [date, setDate] = useState<Dayjs>(() => dayjs())
   const [exportOpen, setExportOpen] = useState(false)
@@ -114,17 +115,15 @@ const TrafficSection: React.FC<Props> = ({ detail }) => {
         exportDisabled={hours.length === 0}
       />
 
-      <ExportFileModal
-        open={exportOpen}
-        onClose={() => setExportOpen(false)}
-        count={hours.length}
-        onExportPdf={() => exportTrafficPdf(exportInput, chartsRef.current)}
-        onExportExcel={() => exportTrafficExcel(exportInput)}
+      <TrafficStatCardsYourSpeed
+        summary={view.summary}
+        speedLimit={day.speedLimit}
       />
 
-      <TrafficStatCardsYourSpeed summary={view.summary} speedLimit={day.speedLimit} />
-
-      <div ref={chartsRef} className='flex flex-col gap-6'>
+      <div
+        ref={chartsRef}
+        className='flex flex-col gap-6'
+      >
         <HourlyVolumeYourSpeed
           hours={hours}
           movements={view.movements}
@@ -157,7 +156,20 @@ const TrafficSection: React.FC<Props> = ({ detail }) => {
         />
       </div>
 
-      <TrafficTableYourSpeed hours={hours} directions={directions} dateLabel={view.dateLabel} speedLimit={day.speedLimit} />
+      <TrafficTableYourSpeed
+        hours={hours}
+        directions={directions}
+        dateLabel={view.dateLabel}
+        speedLimit={day.speedLimit}
+      />
+
+      <ExportFileModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        count={hours.length}
+        onExportPdf={() => exportTrafficPdf(exportInput, chartsRef.current)}
+        onExportExcel={() => exportTrafficExcel(exportInput)}
+      />
     </div>
   )
 }

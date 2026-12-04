@@ -1,11 +1,10 @@
 "use client"
 import React, { useMemo } from 'react'
-import { TbArrowsRightLeft, TbArrowUp, TbCar, TbCornerUpLeft, TbCornerUpRight } from 'react-icons/tb'
+import { TbArrowUp, TbCar, TbCornerUpLeft, TbCornerUpRight } from 'react-icons/tb'
 import LineChart, { type LineChartDataPoint, type LineConfig } from '@/components/chart/LineChart'
 import { fmtNumber } from '@/utils/formatNumber'
 import type { YourSpeedTrafficHour } from '@/types/your-speed'
 import { hourLabel, TRAFFIC_COLOR, type Movement } from '../../../data/traffic'
-import PanelCardYourSpeed from './PanelCardYourSpeed'
 
 interface Props {
   hours: YourSpeedTrafficHour[]
@@ -49,60 +48,19 @@ const HourlyVolumeYourSpeed: React.FC<Props> = ({ hours, movements, dateLabel, r
   }, [hours])
 
   return (
-    <div className='grid grid-cols-1 xl:grid-cols-[1060fr_681fr] gap-5'>
-      <LineChart
-        {...CARD_PROPS}
-        className={LINE_CARD}
-        title='ปริมาณจราจรรายชั่วโมง'
-        subtitle='เปรียบเทียบปริมาณรถผ่านทางแยกระหว่างสายหลักและสายรอง'
-        icon={<TbCar size={30} />}
-        data={data}
-        lines={LINES}
-        stats={[
-          { value: fmtNumber(mainTotal), label: 'สายหลัก (คัน)', color: blue },
-          { value: fmtNumber(minorTotal), label: 'สายรอง (คัน)', color: yellow },
-        ]}
-        tooltipDate={dateLabel}
-        preserveNullValues
-        xAxisLabelEvery={2}
-      />
-      <PanelCardYourSpeed
-        className='h-full'
-        accent={yellow}
-        icon={<TbArrowsRightLeft size={30} />}
-        title='ปริมาณแยกตามทิศทาง'
-        subtitle={rangeNote}
-      >
-        <ul className='m-0 p-0 list-none flex-1 flex flex-col justify-evenly gap-5'>
-          {movements.map((m) => (
-            <li key={m.key} className='flex flex-col gap-2'>
-              <div className='flex flex-wrap items-center justify-between gap-x-4 gap-y-1'>
-                <span className='inline-flex items-center gap-2 min-w-0'>
-                  <span className='inline-flex shrink-0' style={{ color: m.color }}>
-                    <MovementIcon movement={m} />
-                  </span>
-                  <span className='fs-12 text-white'>{m.label}</span>
-                </span>
-                <span className='fs-12 tabular-nums whitespace-nowrap' style={{ color: m.color }}>
-                  {fmtNumber(m.count)} คัน ({m.share.toFixed(1)}%)
-                </span>
-              </div>
-              <div
-                className='h-3 rounded-full overflow-hidden'
-                style={{ background: '#202020' }}
-                role='meter'
-                aria-label={m.label}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(m.share * 10) / 10}
-              >
-                <div className='h-full rounded-full' style={{ width: `${Math.min(100, m.share)}%`, background: m.color }} />
-              </div>
-            </li>
-          ))}
-        </ul>
-      </PanelCardYourSpeed>
-    </div>
+    <LineChart
+      {...CARD_PROPS}
+      className={LINE_CARD}
+      title='ปริมาณจราจรรายชั่วโมง'
+      subtitle='เปรียบเทียบปริมาณรถผ่านทางแยกระหว่างสายหลักและสายรอง'
+      icon={<TbCar size={30} />}
+      data={data}
+      lines={LINES}
+      tooltipDate={dateLabel}
+      preserveNullValues
+      xAxisLabelEvery={2}
+      cardBorderColor='transparent'
+    />
   )
 }
 

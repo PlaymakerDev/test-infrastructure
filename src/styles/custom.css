@@ -80,10 +80,10 @@
   font-size: clamp(0.6875rem, 2.67vw, 0.75rem);
 }
 
-/* Below that minimum on purpose: a legend the Figma sets at 10px (ICWS's radar
-   legend, user 2026-11-19) — not for running text. */
+/* For small legends and axis labels (ICWS's radar legend, LED panel row/column
+   numbers) — not for running text. */
 .fs-10 {
-  font-size: 0.625rem;
+  font-size: clamp(0.625rem, 2.67vw, 0.6875rem);
 }
 
 /* ─── Find-on-page (Ctrl+F clone) ────────────────────────────────────────
