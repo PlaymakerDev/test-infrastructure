@@ -2,12 +2,11 @@
 import React, { useMemo, useRef, useState } from 'react'
 import dayjs, { type Dayjs } from 'dayjs'
 import ExportFileModal from '@/components/export/ExportFileModal'
-import { useYourSpeedTrafficDay } from '@/hooks/queries/your-speed'
+import { useYourSpeedHourlyVolume, useYourSpeedTrafficDay } from '@/hooks/queries/your-speed'
 import type { YourSpeedDetail } from '@/types/your-speed'
 import { thaiDateBE } from '@/utils/thaiDate'
 import {
   densityMatrixOf,
-  hourLabel,
   mainDirectionsOf,
   movementsOf,
   peaksOf,
@@ -29,7 +28,7 @@ interface Props {
 }
 
 /** แท็บ "สถิติการจราจร" ของหน้า detail Your Speed (Figma): เลือกวันที่ → การ์ดสรุป 6 ใบ →
- *  ปริมาณรายชั่วโมง / แยกตามทิศทาง → เมทริกซ์ความหนาแน่น / การกระจายความเร็ว →
+ *  ปริมาณรายชั่วโมง → เมทริกซ์ความหนาแน่น / การกระจายความเร็ว →
  *  ความเร็วรายชั่วโมง / ชั่วโมงเร่งด่วน → การทำงานของป้ายเตือน → ตารางรายชั่วโมง.
  *  ทุกส่วนคำนวณจากข้อมูลรายชั่วโมงของวันที่เลือกชุดเดียวกัน */
 const TrafficSection: React.FC<Props> = (props) => {
@@ -42,6 +41,7 @@ const TrafficSection: React.FC<Props> = (props) => {
 
   const dateStr = date.format('YYYY-MM-DD')
   const { data: day, isLoading } = useYourSpeedTrafficDay(point.id, dateStr)
+  const { data: volumeDays } = useYourSpeedHourlyVolume(point.id, dateStr)
 
   const directions = useMemo(() => mainDirectionsOf(point.approaches), [point.approaches])
 
@@ -81,13 +81,6 @@ const TrafficSection: React.FC<Props> = (props) => {
   }
 
   const { hours } = day
-  const last = hours[hours.length - 1]
-  const fullDay = hours.length === 24
-  const rangeNote = fullDay
-    ? 'สัดส่วนและปริมาณรถสะสมรอบ 24 ชั่วโมง'
-    : last
-      ? `สัดส่วนและปริมาณรถสะสมวันนี้ (00:00 - ${hourLabel(last.hour + 1)} น.)`
-      : 'ยังไม่มีข้อมูลของวันนี้'
 
   const exportInput: TrafficExportInput = {
     dateLabel: view.dateLabel,
@@ -125,13 +118,8 @@ const TrafficSection: React.FC<Props> = (props) => {
         className='flex flex-col gap-6'
       >
         <HourlyVolumeYourSpeed
-          hours={hours}
-          movements={view.movements}
-          dateLabel={view.dateLabel}
-          rangeNote={rangeNote}
-          mainTotal={view.summary.main}
-          minorTotal={view.summary.minor}
-        />
+          days={volumeDays ?? []} /
+        >
         <DensitySpeedYourSpeed
           movements={view.movements}
           matrix={view.matrix}

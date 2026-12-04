@@ -116,7 +116,7 @@ export const exportTrafficPdf = async (input: TrafficExportInput, chartsContaine
 
   // กราฟจาก ECharts บนหน้า ตามลำดับ DOM: ปริมาณรายชั่วโมง → ความเร็ว → ป้ายเตือน
   const charts = chartsContainer ? await captureEchartsPng(chartsContainer) : []
-  const CHART_TITLES = ['ปริมาณจราจรรายชั่วโมง', 'ความเร็วรายชั่วโมง', 'สถิติการทำงานของระบบแจ้งเตือน (Your Speed Performance)']
+  const CHART_TITLES = ['ปริมาณจราจรรายชั่วโมง (ย้อนหลัง 7 วัน)', 'ความเร็วรายชั่วโมง', 'สถิติการทำงานของระบบแจ้งเตือน (Your Speed Performance)']
   charts.forEach((chart, i) => blocks.push({ type: 'image', title: CHART_TITLES[i], ...chart }))
 
   blocks.push({

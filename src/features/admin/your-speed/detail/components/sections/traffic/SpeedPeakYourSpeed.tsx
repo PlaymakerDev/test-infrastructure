@@ -45,10 +45,7 @@ const SpeedPeakYourSpeed: React.FC<Props> = ({ hours, dateLabel, avgSpeed, p85, 
     <div className='grid grid-cols-1 xl:grid-cols-[1060fr_681fr] gap-5'>
       {/* การ์ดเดียวกับการ์ดกราฟกลาง แต่แบ่งเป็นกราฟ + การ์ดช่วงเวลา; แคบกว่า 880px
           การ์ดช่วงเวลาลงไปเรียงใต้กราฟ */}
-      <div
-        className='@container rounded-2xl w-full min-w-0 overflow-hidden'
-        style={{ background: '#00000080', border: '1px solid #1f2d3d' }}
-      >
+      <div className='@container rounded-2xl w-full min-w-0 overflow-hidden bg-[#00000080]'      >
         <div className='flex flex-col @min-[880px]:flex-row @min-[880px]:items-stretch'>
           <div className='flex-1 min-w-0'>
             <LineChart
@@ -74,7 +71,7 @@ const SpeedPeakYourSpeed: React.FC<Props> = ({ hours, dateLabel, avgSpeed, p85, 
               xAxisLabelEvery={2}
             />
           </div>
-          <div className='grid grid-cols-1 sm:grid-cols-3 @min-[880px]:grid-cols-1 gap-3 px-5 pb-5 @min-[880px]:pt-5 @min-[880px]:pl-0 @min-[880px]:w-[310px] shrink-0'>
+          <div className='grid grid-cols-1 sm:grid-cols-3 @min-[880px]:grid-cols-1 gap-3 px-5 pb-5 @min-[880px]:pt-5 @min-[880px]:pl-0 @min-[880px]:w-77.5 shrink-0'>
             {periods.map((p) => (
               <div key={p.key} className='rounded-2xl px-4 py-3 flex flex-col gap-1 justify-center' style={{ background: '#202020' }}>
                 <p className='fs-14 m-0 leading-snug' style={{ color: grey }}>

@@ -67,6 +67,7 @@ const WarningPerformanceYourSpeed: React.FC<Props> = ({ hours, dateLabel, totalW
       bars={BARS}
       tooltipUnit='ครั้ง'
       xAxisContainLabel
+      cardBorderColor='transparent'
     />
   )
 }

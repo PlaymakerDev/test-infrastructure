@@ -22,6 +22,7 @@ import type {
   YourSpeedSummary,
   YourSpeedTrafficDay,
   YourSpeedTrafficHour,
+  YourSpeedVolumeDay,
 } from '@/types/your-speed'
 import { YOUR_SPEED_JUNCTIONS, type YourSpeedRawJunction } from './junctions'
 import { between, daySeed, mulberry32, pad2, round1, round2, type Rng } from './random'
@@ -646,4 +647,22 @@ export const getYourSpeedTrafficDayMock = (id: number, date: string, now: Date):
     speedBands,
     speedLimit: SPEED_LIMIT,
   }
+}
+
+// ─── ปริมาณจราจรรายชั่วโมงย้อนหลัง (heatmap วัน × ชั่วโมง) ──────────────────
+
+const VOLUME_DAYS = 7
+
+/**
+ * ปริมาณรถรายชั่วโมง 7 วันที่จบที่ `date` เรียงวันเก่า → ใหม่ — ดึงจาก
+ * `getYourSpeedTrafficDayMock` ทีละวัน ตัวเลขจึงตรงกับการ์ดและตารางของวันนั้น
+ * — `null` คือไม่พบจุดนี้
+ */
+export const getYourSpeedHourlyVolumeMock = (id: number, date: string, now: Date): YourSpeedVolumeDay[] | null => {
+  if (!getStore().details.has(id)) return null
+  return Array.from({ length: VOLUME_DAYS }, (_, i) => {
+    const target = dayjs(date).subtract(VOLUME_DAYS - 1 - i, 'day').format('YYYY-MM-DD')
+    const day = getYourSpeedTrafficDayMock(id, target, now)
+    return { date: target, hours: (day?.hours ?? []).map(({ hour, total }) => ({ hour, total })) }
+  })
 }

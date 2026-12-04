@@ -238,6 +238,14 @@ export interface YourSpeedTrafficDay {
   speedLimit: number
 }
 
+/** ปริมาณรถรายชั่วโมงของหนึ่งวัน — heatmap "ปริมาณจราจรรายชั่วโมง" */
+export interface YourSpeedVolumeDay {
+  /** "YYYY-MM-DD" */
+  date: string
+  /** ชั่วโมงที่มีข้อมูลแล้ว เรียง 00 → 23 (วันนี้ = ถึงชั่วโมงปัจจุบัน) */
+  hours: Pick<YourSpeedTrafficHour, 'hour' | 'total'>[]
+}
+
 // ─── แท็บ "สถานะอุปกรณ์และการแจ้งเตือน" ─────────────────────────────────────
 
 /** ระดับความเสี่ยงของเหตุการณ์ (ชุดเดียวกับตารางแท็บสถิติ) */

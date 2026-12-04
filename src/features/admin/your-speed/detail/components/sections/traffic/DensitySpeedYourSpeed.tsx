@@ -54,6 +54,7 @@ const DensitySpeedYourSpeed: React.FC<Props> = ({ movements, matrix, bands, over
   return (
     <div className='grid grid-cols-1 xl:grid-cols-[1060fr_681fr] gap-5'>
       <PanelCardYourSpeed
+        borderColor={'transparent'}
         className='h-full'
         accent={blue}
         icon={<TbRosetteFilled size={30} />}
@@ -113,6 +114,7 @@ const DensitySpeedYourSpeed: React.FC<Props> = ({ movements, matrix, bands, over
         icon={<TbGridDots size={30} />}
         title='การกระจายความเร็วของยานพาหนะ (Speed Distribution)'
         subtitle={`จัดหมวดหมู่ความเร็วสะสมตามระดับความปลอดภัย (ความเร็วมาตรฐาน ${fmtNumber(speedLimit)} กม./ชม.)`}
+        borderColor='transparent'
       >
         <Legend />
         <div className='mt-auto flex items-end gap-2' style={{ height: BAR_AREA }}>
