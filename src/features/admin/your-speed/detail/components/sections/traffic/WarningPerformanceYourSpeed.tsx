@@ -20,7 +20,9 @@ const BARS: BarConfig[] = [{ dataKey: 'warnings', color: blue, label: 'ป้า
 /** แถวที่ 4 ของแท็บ: ป้ายเตือนทำงานกี่ครั้งในแต่ละชั่วโมง — ชั่วโมงที่เตือนมากที่สุดมี
  *  จำนวนครั้งกำกับ (Figma วางใต้แกน แต่แกนเว้นป้ายทุก 2 ชม. ชั่วโมงคี่จะหายไป จึงวาง
  *  เหนือแท่งแทน เห็นได้ทุกชั่วโมงและทุกขนาดจอ) */
-const WarningPerformanceYourSpeed: React.FC<Props> = ({ hours, dateLabel, totalWarnings, speedReduction }) => {
+const WarningPerformanceYourSpeed: React.FC<Props> = (props) => {
+  const { hours, dateLabel, totalWarnings, speedReduction } = props
+
   const data = useMemo<BarChartDataPoint[]>(() => {
     const byHour = new Map(hours.map((h) => [h.hour, h]))
     const peak = warningPeakOf(hours)
@@ -36,23 +38,34 @@ const WarningPerformanceYourSpeed: React.FC<Props> = ({ hours, dateLabel, totalW
     })
   }, [hours, dateLabel])
 
-  const chips = (
-    <div className='flex flex-wrap gap-3'>
-      {[
-        { key: 'speed', icon: <TbTrendingDown size={16} />, text: `ความเร็วเฉลี่ยลดลง ${speedReduction.toFixed(1)} กม./ชม.` },
-        { key: 'sign', icon: <TbSignRight size={16} />, text: `ป้ายกระพริบเตือนสายรองรวม ${fmtNumber(totalWarnings)} ครั้ง` },
-      ].map((chip) => (
-        <span
-          key={chip.key}
-          className='inline-flex items-center gap-1.5 rounded px-2.5 py-1.5 fs-12'
-          style={{ background: `${yellow}1A`, color: blue }}
-        >
-          <span className='inline-flex shrink-0'>{chip.icon}</span>
-          {chip.text}
-        </span>
-      ))}
-    </div>
-  )
+  const chips = useMemo(() => {
+    const labelList = [
+      {
+        key: 'speed',
+        icon: <TbTrendingDown className='fs-14' />,
+        text: `ความเร็วเฉลี่ยลดลง ${speedReduction.toFixed(1)} กม./ชม.`
+      },
+      {
+        key: 'sign',
+        icon: <TbSignRight className='fs-14' />,
+        text: `ป้ายกระพริบเตือนสายรองรวม ${fmtNumber(totalWarnings)} ครั้ง`
+      },
+    ]
+    return (
+      <div className='flex flex-wrap gap-3'>
+        {labelList.map((chip) => (
+          <div
+            key={chip.key}
+            className='inline-flex items-center gap-1.5 rounded px-2.5 py-1.5'
+            style={{ background: `${yellow}1A`, color: blue }}
+          >
+            <span className='inline-flex shrink-0'>{chip.icon}</span>
+            <p className='fs-12'>{chip.text}</p>
+          </div>
+        ))}
+      </div>
+    )
+  }, [speedReduction, totalWarnings])
 
   return (
     <BarChart
